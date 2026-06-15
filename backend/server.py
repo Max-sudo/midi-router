@@ -379,8 +379,9 @@ def list_leadsheets():
     if not folder.is_dir():
         return []
     sheets = []
+    image_exts = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
     for f in sorted(folder.iterdir(), key=lambda e: e.stem.lower()):
-        if f.suffix.lower() == ".png":
+        if f.suffix.lower() in image_exts:
             title = f.stem.replace("-", " ").replace("_", " ")
             sheets.append({"title": title, "file": f.name, "url": f"/assets/leadsheets/{f.name}"})
     return sheets

@@ -1,135 +1,22 @@
 // ── Lead Sheets Tab ─────────────────────────────────────────────────
 import { $ } from './utils.js';
 
-const FILES = [
-  "'Round_Midnight.png",
-  "A_Sunday_Kind_Of_Love.png",
-  "Afternoon_in_Paris.png",
-  "Alice_in_Wonderland.png",
-  "All_Blues.png",
-  "All_by_Myself.png",
-  "All_of_Me.png",
-  "All_of_You.png",
-  "All_the_Things_You_Are.png",
-  "Always.png",
-  "Anthropology.png",
-  "April_in_Paris.png",
-  "Autumn_Leaves.png",
-  "Autumn_in_New_York.png",
-  "Beautiful_Love.png",
-  "Beauty_and_the_Beast.png",
-  "Bessies_Blues.png",
-  "Bewitched.png",
-  "Black_Coffee.png",
-  "Black_Narcissus.png",
-  "Black_Orpheus.png",
-  "Blue_Bossa.png",
-  "Blue_Monk.png",
-  "Blue_Train.png",
-  "Blue_in_Green.png",
-  "Blues_for_Alice.png",
-  "Body_and_Soul.png",
-  "Boplicity.png",
-  "But_Beautiful.png",
-  "Call_Me_Irresponsible.png",
-  "Cant_Help_Lovin_Dat_Man.png",
-  "Cest_Si_Bon.png",
-  "Cherokee.png",
-  "Chitlins_Con_Carne.png",
-  "Cloud_It_Be_You.png",
-  "Come_Sunday.png",
-  "Darn_That_Dream.png",
-  "Dont_Blame_Me.png",
-  "Dont_Get_Around_Much_Anymore.png",
-  "Dream_a_Little_Dream_of_Me.png",
-  "El_Gaucho.png",
-  "Emily.png",
-  "Footprints.png",
-  "For_Sentimental_Reasons.png",
-  "Forest_Flower.png",
-  "Four.png",
-  "Freddie_Freeloader.png",
-  "Freedom_Jazz_Dance.png",
-  "Gee_Baby_Aint_I_Good_to_You.png",
-  "Giant_Steps.png",
-  "Girl_From_Ipanema.png",
-  "Have_You_Met_Miss_Jones.png",
-  "Heres_That_Rainy_Day.png",
-  "How_High_the_Moon.png",
-  "How_My_Heart_Sings.png",
-  "I'll_Never_Smile_Again.png",
-  "I'll_Remember_April.png",
-  "I'm_Beginning_To_See_The_Light.png",
-  "I_Cant_Get_Started_With_You.png",
-  "I_Cant_Give_You_Anything_But_Love.png",
-  "I_Could_Write_a_Book.png",
-  "I_Got_It_Bad_and_That_Aint_Good.png",
-  "I_Let_a_Song_Go_Out_of_My_Heart.png",
-  "I_Love_Paris.png",
-  "I_Love_You.png",
-  "I_Mean_You.png",
-  "I_Remember_Clifford_p1.png",
-  "I_Remember_Clifford_p2.png",
-  "I_Wish_I_Knew_How_It_Would_Feel_To_Be_Free.png",
-  "In_A_Mellow_Tone.png",
-  "In_A_Sentimental_Mood.png",
-  "In_The_Wee_Small_Hours_Of_The_Morning.png",
-  "It_Don't_Mean_A_Thing_(If_It_Ain't_Got_That_Swing).png",
-  "Joy_Spring.png",
-  "Like_Someone_In_Love.png",
-  "Lush_Life.png",
-  "Misty.png",
-  "My_Favorite_Things.png",
-  "My_Foolish_Heart.png",
-  "My_Funny_Valentine.png",
-  "My_One_And_Only_Love.png",
-  "Nobody_Knows_You_When_You're_Down_And_Out.png",
-  "Oleo.png",
-  "One_Note_Samba.png",
-  "Ornithology.png",
-  "Peace.png",
-  "Pent_Up_House.png",
-  "Peri's_Scope.png",
-  "Pfrancing_(No_Blues).png",
-  "Recorda_Me.png",
-  "Reflections.png",
-  "Satin_Doll.png",
-  "Scotch_And_Soda.png",
-  "Scrapple_From_The_Apple.png",
-  "So_What.png",
-  "Solar.png",
-  "Solitude.png",
-  "Some_Day_My_Prince_Will_Come.png",
-  "Some_Other_Spring.png",
-  "Song_For_My_Father.png",
-  "Stella_By_Starlight.png",
-  "Straight_No_Chaser.png",
-  "Summertime.png",
-  "Take_Five.png",
-  "Take_The_A_Train.png",
-  "The_Surrey_With_The_Fringe_On_Top.png",
-  "There_Is_No_Greater_Love.png",
-  "There_Will_Never_Be_Another_You.png",
-  "Unchain_My_Heart.png",
-  "Waltz_For_Debby.png",
-  "Well_You_Needn't.png",
-  "When_I_Fall_In_Love.png",
-  "When_Sunny_Gets_Blue.png",
-  "When_You_Wish_Upon_A_Star.png",
-  "Yesterday.png",
-  "You_Don't_Know_What_Love_Is.png",
-  "You're_Nobody_'til_Somebody_Loves_You.png",
-];
-
 const TAG_LABELS = { ballad: 'Ballad', mid: 'Mid', up: 'Up', learned: 'Learned' };
 
-// Raw flat list — one entry per file
-const rawSheets = FILES
-  .map(f => ({
-    title: f.replace(/\.png$/i, '').replace(/_p\d+$/, '').replace(/_/g, ' '),
-    url: `assets/leadsheets/${encodeURIComponent(f)}`,
-  }))
-  .sort((a, b) => a.title.localeCompare(b.title));
+// Raw flat list — fetched dynamically from backend
+let rawSheets = [];
+
+async function fetchSheetList() {
+  try {
+    const res = await fetch('/api/leadsheets');
+    if (!res.ok) return;
+    const data = await res.json();
+    rawSheets = data.map(s => ({
+      title: s.file.replace(/\.\w+$/i, '').replace(/_p\d+$/, '').replace(/_/g, ' '),
+      url: s.url,
+    })).sort((a, b) => a.title.localeCompare(b.title));
+  } catch (e) { console.warn('Failed to fetch lead sheets:', e); }
+}
 
 // ── Persistence (localStorage + backend sync) ─────────────────────
 const BACKEND = '';
@@ -617,12 +504,22 @@ function renderSetListEditor() {
     const removeBtn = document.createElement('button');
     removeBtn.className = 'ls-setlist-row__btn ls-setlist-row__btn--remove';
     removeBtn.textContent = '✕';
+    const doRemove = () => {
+      const currentSl = getSetList(activeSetListId);
+      if (!currentSl) return;
+      currentSl.songs.splice(i, 1);
+      saveSetLists(setLists);
+      renderSetListEditor();
+    };
     removeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       e.preventDefault();
-      sl.songs.splice(i, 1);
-      saveSetLists(setLists);
-      renderSetListEditor();
+      doRemove();
+    });
+    removeBtn.addEventListener('touchend', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      doRemove();
     });
 
     row.appendChild(handle);
@@ -929,10 +826,14 @@ function playNavigate(dir) {
 }
 
 // ── Init ───────────────────────────────────────────────────────────
-export function init() {
+export async function init() {
   const panel = $('#leadsheets-panel');
   if (!panel) return;
   panelEl = panel;
+
+  await fetchSheetList();
+  sheets = buildGroupedSheets();
+  filteredSheets = [...sheets];
 
   panel.innerHTML = `
     <div class="ls-layout">

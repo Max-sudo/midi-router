@@ -558,13 +558,14 @@
   background: none;
   border: none;
   color: var(--text-secondary);
-  font-size: 18px;
+  font-size: 22px;
   cursor: pointer;
-  padding: 8px 12px;
+  padding: 10px 14px;
   line-height: 1;
   border-radius: var(--radius-sm);
   flex-shrink: 0;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 .ls-setlist-row__btn--remove { color: rgba(255,100,100,0.6); }
 
