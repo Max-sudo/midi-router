@@ -1,4 +1,6 @@
-const CACHE_NAME = 'leadsheets-v3';
+const CACHE_NAME = 'leadsheets-v4';
+// Sheet images live in their own cache so app-shell version bumps never wipe them
+const IMG_CACHE = 'leadsheet-images-v1';
 
 // App shell files to cache for offline use
 const APP_SHELL = [
@@ -37,12 +39,23 @@ self.addEventListener('install', () => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    const imgCache = await caches.open(IMG_CACHE);
+    for (const key of keys) {
+      if (key === CACHE_NAME || key === IMG_CACHE) continue;
+      // Rescue sheet images from old versioned caches before deleting them
+      const old = await caches.open(key);
+      for (const req of await old.keys()) {
+        if (new URL(req.url).pathname.includes('/assets/leadsheets/')) {
+          const res = await old.match(req);
+          if (res && !(await imgCache.match(req))) await imgCache.put(req, res);
+        }
+      }
+      await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
 });
 
 // Cache-first for leadsheet images, network-first for everything else
@@ -51,7 +64,13 @@ self.addEventListener('fetch', (e) => {
 
   if (url.pathname.includes('/assets/leadsheets/')) {
     e.respondWith(
-      caches.match(e.request).then(cached => cached || fetch(e.request))
+      caches.match(e.request).then(cached => cached || fetch(e.request).then(response => {
+        if (response.ok) {
+          const clone = response.clone();
+          caches.open(IMG_CACHE).then(cache => cache.put(e.request, clone));
+        }
+        return response;
+      }))
     );
     return;
   }
@@ -70,13 +89,14 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('message', (e) => {
   if (e.data.type === 'CACHE_LEADSHEETS') {
     const urls = e.data.urls;
-    caches.open(CACHE_NAME).then(async (cache) => {
-      // Cache app shell first
+    (async () => {
+      const shellCache = await caches.open(CACHE_NAME);
       for (const shellUrl of APP_SHELL) {
         try {
-          await cache.add(shellUrl);
+          await shellCache.add(shellUrl);
         } catch (err) { /* skip failures */ }
       }
+      const cache = await caches.open(IMG_CACHE);
       let done = 0;
       for (const url of urls) {
         try {
@@ -92,12 +112,12 @@ self.addEventListener('message', (e) => {
         }
       }
       e.source.postMessage({ type: 'CACHE_DONE' });
-    });
+    })();
   }
 
   if (e.data.type === 'CHECK_CACHE') {
     const urls = e.data.urls;
-    caches.open(CACHE_NAME).then(async (cache) => {
+    caches.open(IMG_CACHE).then(async (cache) => {
       let cachedCount = 0;
       for (const url of urls) {
         const match = await cache.match(url);

@@ -1232,6 +1232,14 @@ function initOfflineDownload(btn) {
   }
 
   const allUrls = rawSheets.map(s => s.url);
+  const optedIn = () => localStorage.getItem('ls_offline') === '1';
+  let autoSynced = false;
+
+  function startDownload() {
+    btn.disabled = true;
+    btn.textContent = 'Downloading... 0%';
+    navigator.serviceWorker.controller?.postMessage({ type: 'CACHE_LEADSHEETS', urls: allUrls });
+  }
 
   // Check current cache status on load
   navigator.serviceWorker.ready.then(() => {
@@ -1240,10 +1248,17 @@ function initOfflineDownload(btn) {
 
   navigator.serviceWorker.addEventListener('message', (e) => {
     if (e.data.type === 'CACHE_STATUS') {
-      if (e.data.cachedCount === e.data.total) {
+      const missing = e.data.total - e.data.cachedCount;
+      if (missing === 0) {
         btn.textContent = 'Available Offline';
         btn.classList.add('ls-download-btn--done');
-        btn.disabled = true;
+      } else if (optedIn() && navigator.onLine && !autoSynced) {
+        // Previously opted in — pull down any sheets added since, once per load
+        autoSynced = true;
+        startDownload();
+      } else if (e.data.cachedCount > 0) {
+        btn.textContent = `Update Offline (${missing} new)`;
+        btn.classList.remove('ls-download-btn--done');
       }
     }
     if (e.data.type === 'CACHE_PROGRESS') {
@@ -1253,13 +1268,13 @@ function initOfflineDownload(btn) {
     if (e.data.type === 'CACHE_DONE') {
       btn.textContent = 'Available Offline';
       btn.classList.add('ls-download-btn--done');
-      btn.disabled = true;
+      btn.disabled = false;
     }
   });
 
   btn.addEventListener('click', () => {
-    btn.disabled = true;
-    btn.textContent = 'Downloading... 0%';
-    navigator.serviceWorker.controller?.postMessage({ type: 'CACHE_LEADSHEETS', urls: allUrls });
+    localStorage.setItem('ls_offline', '1');
+    navigator.storage?.persist?.().catch(() => {});
+    startDownload();
   });
 }
